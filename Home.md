@@ -9,7 +9,7 @@ Backend de **Agendify**, una plataforma SaaS de gestión de turnos orientada a p
 
 | Integrante |
 |------------|
-| Nahuel García |
+| Nahuel Garcia (Lider) |
 | Casco Rodrigo |
 | Gómez Ciranna Jonathan |
 | López Gonzalo |

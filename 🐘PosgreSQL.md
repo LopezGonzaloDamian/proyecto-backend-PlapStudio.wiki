@@ -1,3 +1,6 @@
+
+<img width="537" height="555" alt="image" src="https://github.com/user-attachments/assets/402103b3-05a0-4764-9760-11ff67b41af4" />
+
 # Integración de PostgreSQL en el proyecto
 
 ## Introducción

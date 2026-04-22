@@ -122,3 +122,10 @@ Este repositorio contiene el backend de la plataforma, encargado de:
 
 Algunas integraciones, como facturación y cobro online, se encuentran planteadas en modo mock como parte del alcance actual del proyecto.
 
+## 📚 Documentación adicional
+
+- [Chatbot](Chatbot)
+- [Docker](Docker)
+- [Estructura del Proyecto](Estructura-del-Proyecto)
+- [Tecnologías](Tecnologias)
+

@@ -1,5 +1,8 @@
 # Chatbot
 
+<img width="445" height="815" alt="image" src="https://github.com/user-attachments/assets/6755b9f2-244e-48bc-a552-f53f5ad45f97" />
+
+
 ## Objetivo
 
 El chatbot de Agendify funciona como asistente conversacional de producto.

@@ -156,6 +156,10 @@ La integracion usa la API de Gemini con:
 - modelo actual: `gemini-2.0-flash`
 - API key leida desde `GEMINI_API_KEY`
 
+El backend incluye una plantilla local:
+
+- `proyecto-backend-PlapStudio/.env.example`
+
 Si la API key no esta definida o la llamada falla, el backend responde con fallback estatico.
 
 ## Swagger

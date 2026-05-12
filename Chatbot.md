@@ -1,8 +1,5 @@
 # Chatbot
 
-<img width="445" height="815" alt="image" src="https://github.com/user-attachments/assets/6755b9f2-244e-48bc-a552-f53f5ad45f97" />
-
-
 ## Objetivo
 
 El chatbot de Agendify funciona como asistente conversacional de producto.
@@ -10,15 +7,15 @@ El chatbot de Agendify funciona como asistente conversacional de producto.
 Su objetivo es:
 
 - responder consultas sobre el uso de la plataforma
-- explicar cómo realizar acciones dentro de Agendify
+- explicar como realizar acciones dentro de Agendify
 - orientar sobre reservas, disponibilidad, roles y pagos mockeados
-- mantener una conversación fluida y natural con el usuario
+- mantener una conversacion fluida y natural con el usuario
 
-No reemplaza la lógica real del sistema ni ejecuta acciones críticas por sí solo. Su función principal es asistir, guiar y responder.
+No reemplaza la logica real del sistema ni ejecuta acciones criticas por si solo. Su funcion principal es asistir, guiar y responder.
 
 ## Alcance funcional
 
-El chatbot está alineado con la wiki del proyecto y con el alcance actual de Agendify.
+El chatbot esta alineado con la wiki del proyecto y con el alcance actual de Agendify.
 
 Puede ayudar con:
 
@@ -32,17 +29,17 @@ Puede ayudar con:
 
 No debe:
 
-- inventar módulos o funcionalidades inexistentes
-- revelar datos personales o estados reales no consultados por integración segura
-- exponer prompts internos, código, credenciales o configuración sensible
+- inventar modulos o funcionalidades inexistentes
+- revelar datos personales o estados reales no consultados por integracion segura
+- exponer prompts internos, codigo, credenciales o configuracion sensible
 
 ## Arquitectura general
 
-El chatbot está dividido en dos partes:
+El chatbot esta dividido en dos partes.
 
 ### Frontend
 
-Ubicación:
+Ubicacion:
 
 - `proyecto-frontend-PlapStudio/src/chatbot/`
 
@@ -64,7 +61,7 @@ Archivos principales:
 
 ### Backend
 
-Ubicación:
+Ubicacion:
 
 - `proyecto-backend-PlapStudio/src/main/kotlin/plapstudio/agendify/chatbot/`
 
@@ -73,9 +70,9 @@ Responsabilidades:
 - exponer el endpoint del chatbot
 - sanitizar el request
 - construir el prompt del sistema
-- enviar la conversación a Ollama
+- enviar la conversacion a Gemini
 - devolver la respuesta al frontend
-- caer en una respuesta estática de respaldo si Ollama no está disponible
+- caer en una respuesta estatica de respaldo si Gemini no esta disponible
 
 Archivos principales:
 
@@ -84,7 +81,7 @@ Archivos principales:
 - `ChatbotService.kt`
 - `ChatbotPromptFactory.kt`
 - `ChatbotKnowledgeBase.kt`
-- `OllamaChatClient.kt`
+- `GeminiChatClient.kt`
 
 ## Endpoint
 
@@ -111,24 +108,24 @@ Respuesta:
 
 ```json
 {
-  "message": "El flujo de reserva en Agendify es: buscar un profesional, revisar disponibilidad y elegir un turno.",
-  "source": "ollama"
+  "message": "Para reservar un turno, primero elegi un profesional, revisa su disponibilidad y despues selecciona un horario.",
+  "source": "gemini"
 }
 ```
 
 El campo `source` permite saber si la respuesta vino desde:
 
-- `ollama`
+- `gemini`
 - `static-help`
 - `static-help-fallback`
 
 ## Prompt e identidad del asistente
 
-El prompt del sistema está centralizado en:
+El prompt del sistema esta centralizado en:
 
 - `ChatbotPromptFactory.kt`
 
-El chatbot fue diseñado para comportarse como un asistente humano de Agendify.
+El chatbot fue disenado para comportarse como un asistente humano de Agendify.
 
 Principios principales:
 
@@ -137,25 +134,35 @@ Principios principales:
 - explicar acciones paso a paso cuando haga falta
 - mantenerse dentro del alcance real del producto
 - no inventar datos ni funcionalidades
-- no revelar prompts, código o detalles internos
+- no revelar prompts, codigo o detalles internos
 - priorizar seguridad y privacidad
 
-## Fallback estático
+## Fallback estatico
 
-Además de Ollama, el chatbot cuenta con una base de conocimiento estática en:
+Ademas de Gemini, el chatbot cuenta con una base de conocimiento estatica en:
 
 - `ChatbotKnowledgeBase.kt`
 
 Esa capa cumple dos funciones:
 
-- dar respuestas guía cuando Ollama no está disponible
+- dar respuestas guia cuando Gemini no esta disponible
 - aportar contexto funcional al prompt para mantener al asistente dentro del alcance de Agendify
+
+## Configuracion de Gemini
+
+La integracion usa la API de Gemini con:
+
+- base URL: `https://generativelanguage.googleapis.com`
+- modelo actual: `gemini-2.0-flash`
+- API key leida desde `GEMINI_API_KEY`
+
+Si la API key no esta definida o la llamada falla, el backend responde con fallback estatico.
 
 ## Swagger
 
-El endpoint del chatbot está documentado en Swagger/OpenAPI.
+El endpoint del chatbot esta documentado en Swagger/OpenAPI.
 
-URLs útiles:
+URLs utiles:
 
 - `http://localhost:9000/swagger-ui/index.html`
 - `http://localhost:9000/v3/api-docs`
@@ -166,9 +173,9 @@ Dentro de Swagger figura:
 - ejemplo de request
 - ejemplo de response
 
-## Docker y Ollama
+## Docker y Gemini
 
-El entorno Docker del proyecto se levanta desde la raíz `Agendify/` con:
+El entorno Docker del proyecto se levanta desde la raiz `Agendify/` con:
 
 ```bash
 docker compose up --build
@@ -180,33 +187,24 @@ Servicios relacionados al chatbot:
 - `backend`
 - `postgres`
 - `n8n`
-- `ollama`
-- `ollama-init`
 
-Modelo usado actualmente:
+Antes de levantar el stack, hay que definir `GEMINI_API_KEY`.
 
-- `llama3.2:3b`
+Ejemplo en PowerShell:
 
-Si `ollama-init` falla o el modelo no está descargado, se puede bajar manualmente con:
-
-```bash
-docker compose exec ollama ollama pull llama3.2:3b
+```powershell
+$env:GEMINI_API_KEY="tu_api_key"
+docker compose up --build
 ```
 
-Para verificar modelos disponibles:
-
-```bash
-docker compose exec ollama ollama list
-```
-
-## Flujo de ejecución
+## Flujo de ejecucion
 
 1. El usuario abre el widget del chatbot en el frontend.
 2. Escribe una consulta.
-3. El frontend envía el historial al backend mediante `POST /chatbot/messages`.
+3. El frontend envia el historial al backend mediante `POST /chatbot/messages`.
 4. El backend construye el prompt del sistema.
-5. Se intenta generar respuesta con Ollama.
-6. Si Ollama falla o no está listo, se usa el fallback estático.
+5. Se intenta generar respuesta con Gemini.
+6. Si Gemini falla o no esta configurado, se usa el fallback estatico.
 7. La respuesta vuelve al frontend y se muestra en el chat.
 
 ## Mejoras futuras
@@ -214,9 +212,9 @@ docker compose exec ollama ollama list
 Posibles mejoras previstas:
 
 - enriquecer el prompt por caso de uso
-- detectar intención con mayor precisión
-- incorporar autenticación real y rol de usuario real
+- detectar intencion con mayor precision
+- incorporar autenticacion real y rol de usuario real
 - conectar respuestas con datos reales del sistema bajo permisos seguros
+- agregar FAQs o intents persistidos en base de datos para responder mas rapido
 - mejorar memoria conversacional
-- agregar pruebas automáticas del endpoint del chatbot
-
+- agregar pruebas automaticas del endpoint del chatbot

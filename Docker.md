@@ -27,6 +27,8 @@ Este `docker-compose.yml` levanta el entorno de desarrollo completo de Agendify 
 
 El chatbot usa Gemini por API. Antes de levantar el stack completo, hay que definir la variable de entorno `GEMINI_API_KEY`.
 
+El backend tambien acepta `API_KEY_GEMINI` como nombre alternativo cuando la key viene de secretos del repo o integraciones de CI.
+
 En PowerShell:
 
 ```powershell
@@ -37,6 +39,8 @@ docker compose up --build
 Alternativamente, se puede crear un archivo `.env` en `proyecto-backend-PlapStudio/` a partir de `.env.example`.
 
 Si la API key no esta disponible, el backend igualmente levanta, pero el chatbot responde con fallback estatico.
+
+Si Gemini responde con error de cuota o limite temporal, el backend tambien cae automaticamente al fallback estatico.
 
 ## Servicios
 

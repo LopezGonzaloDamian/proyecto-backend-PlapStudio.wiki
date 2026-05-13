@@ -155,12 +155,15 @@ La integracion usa la API de Gemini con:
 - base URL: `https://generativelanguage.googleapis.com`
 - modelo actual: `gemini-2.0-flash`
 - API key leida desde `GEMINI_API_KEY`
+- compatibilidad adicional con `API_KEY_GEMINI` para secretos del repo o CI
 
 El backend incluye una plantilla local:
 
 - `proyecto-backend-PlapStudio/.env.example`
 
 Si la API key no esta definida o la llamada falla, el backend responde con fallback estatico.
+
+Si Gemini devuelve error por cuota, limite de requests o problema temporal del proveedor, el chatbot sigue respondiendo con la base de FAQs del backend para no cortar la experiencia.
 
 ## Swagger
 

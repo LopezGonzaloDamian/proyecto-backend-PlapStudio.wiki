@@ -182,87 +182,91 @@ Si se prefiere manejar la API key por archivo local en vez de setearla en la ter
 ```yaml
 services:
   backend:
-    image: gradle:8.8-jdk21
+    image: eclipse-temurin:21-jdk
     container_name: agendify-backend
     working_dir: /app
-    ports:
-      - "9000:9000"
+    env_file:
+      - ./proyecto-backend-PlapStudio/.env
     volumes:
       - ./proyecto-backend-PlapStudio:/app
-      - gradle_cache:/home/gradle/.gradle
+      - gradle_cache:/root/.gradle
+    ports:
+      - "9000:8080"
     command: >
-      gradle bootRun --args='--spring.profiles.active=docker'
+      bash -c "
+        chmod +x ./gradlew &&
+        ./gradlew bootRun --args='--server.port=8080' --no-daemon
+      "
     environment:
-      - TZ=America/Argentina/Buenos_Aires
-      - SPRING_PROFILES_ACTIVE=docker
-      - INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL=http://n8n:5678/webhook-test/turno-confirmado
-      - AGENDIFY_CHATBOT_GEMINI_ENABLED=true
-      - AGENDIFY_CHATBOT_GEMINI_BASE_URL=https://generativelanguage.googleapis.com
-      - AGENDIFY_CHATBOT_GEMINI_MODEL=gemini-2.0-flash
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      SPRING_PROFILES_ACTIVE: docker
+      TZ: America/Asuncion
+      JAVA_TOOL_OPTIONS: "-Duser.timezone=America/Asuncion"
     depends_on:
-      postgres:
-        condition: service_healthy
-      n8n:
-        condition: service_started
-    restart: unless-stopped
+      - postgres
+    networks:
+      - app_net
 
   frontend:
     image: node:20
     container_name: agendify-frontend
     working_dir: /app
-    ports:
-      - "5173:5173"
+    env_file:
+      - ./proyecto-frontend-PlapStudio/.env
     volumes:
       - ./proyecto-frontend-PlapStudio:/app
       - frontend_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
     command: >
-      sh -c "
+      bash -c "
         npm install &&
         npm run dev -- --host 0.0.0.0
       "
     environment:
-      - TZ=America/Argentina/Buenos_Aires
+      CHOKIDAR_USEPOLLING: "true"
     depends_on:
       - backend
-    restart: unless-stopped
+    networks:
+      - app_net
 
   postgres:
-    image: postgres:15
+    image: postgres:16
     container_name: agendify-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: db_agendify
+      POSTGRES_USER: agendify
+      POSTGRES_PASSWORD: agendify
     ports:
       - "5432:5432"
-    environment:
-      - POSTGRES_DB=db_agendify
-      - POSTGRES_USER=agendify
-      - POSTGRES_PASSWORD=agendify
-      - TZ=America/Argentina/Buenos_Aires
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agendify -d db_agendify"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    restart: unless-stopped
+    networks:
+      - app_net
 
-  n8n:
-    image: n8nio/n8n:latest
-    container_name: agendify-n8n
-    ports:
-      - "5678:5678"
-    environment:
-      - N8N_HOST=0.0.0.0
-      - N8N_PORT=5678
-      - N8N_PROTOCOL=http
-      - TZ=America/Argentina/Buenos_Aires
-    volumes:
-      - n8n_data:/home/node/.n8n
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: agendify-pgadmin
     restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@gmail.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - app_net
 
 volumes:
   gradle_cache:
   frontend_node_modules:
   postgres_data:
-  n8n_data:
+  pgadmin_data:
+
+networks:
+  app_net:
+    driver: bridge
 ```

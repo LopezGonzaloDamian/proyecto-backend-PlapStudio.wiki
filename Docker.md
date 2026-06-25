@@ -1,33 +1,31 @@
-# Entorno Docker - Agendify
+# Docker
 
-El entorno Docker del proyecto se levanta desde la carpeta raiz del workspace, donde conviven los componentes principales:
+El entorno Docker del proyecto se levanta desde la raiz del workspace:
 
+```text
+Agendify/
+|- docker-compose.yml
+|- proyecto-backend-PlapStudio/
+|- proyecto-frontend-PlapStudio/
+`- proyecto-backend-PlapStudio.wiki/
 ```
-Proyecto/
-|-- docker-compose.yml
-|-- proyecto-backend-PlapStudio/
-`-- proyecto-frontend-PlapStudio/
-```
-
-Archivo principal:
-
-- `docker-compose.yml`
 
 ## Objetivo
 
-Este `docker-compose.yml` levanta el entorno de desarrollo completo de Agendify con los servicios necesarios para ejecutar:
+El archivo `docker-compose.yml` arma el stack de desarrollo completo de Agendify con:
 
-- frontend
-- backend
-- base de datos
+- frontend React/Vite
+- backend Spring Boot
+- PostgreSQL
 - n8n
-- chatbot conectado a Gemini
+- chatbot integrado contra Gemini
 
 ## Requisito para Gemini
 
-El chatbot usa Gemini por API. Antes de levantar el stack completo, hay que definir la variable de entorno `GEMINI_API_KEY`.
+El chatbot usa Gemini por API. Antes de levantar el stack, hay que definir una de estas variables:
 
-El backend tambien acepta `API_KEY_GEMINI` como nombre alternativo cuando la key viene de secretos del repo o integraciones de CI.
+- `GEMINI_API_KEY`
+- `API_KEY_GEMINI`
 
 En PowerShell:
 
@@ -36,77 +34,65 @@ $env:GEMINI_API_KEY="tu_api_key"
 docker compose up --build
 ```
 
-Alternativamente, se puede crear un archivo `.env` en `proyecto-backend-PlapStudio/` a partir de `.env.example`.
+Tambien se puede usar un `.env` local si se prefiere no exportar la variable a mano.
 
-Si la API key no esta disponible, el backend igualmente levanta, pero el chatbot responde con fallback estatico.
+Si la key no existe o Gemini devuelve cuota agotada, el backend sigue levantando y el chatbot responde con fallback estatico.
 
-Si Gemini responde con error de cuota o limite temporal, el backend tambien cae automaticamente al fallback estatico.
+## Servicios reales del compose
 
-## Servicios
-
-### `backend` - API Spring Boot
+### `backend`
 
 - Imagen: `gradle:8.8-jdk21`
-- Monta el codigo desde `./proyecto-backend-PlapStudio`
-- Ejecuta `gradle bootRun --args='--spring.profiles.active=docker'`
-- Expone la API en `localhost:9000`
-- Usa el perfil `docker`
-- Depende de `postgres` y `n8n`
+- Puerto: `9000`
+- Perfil activo: `docker`
+- Monta `./proyecto-backend-PlapStudio` en `/app`
 - Usa cache de Gradle en el volumen `gradle_cache`
+- Variables relevantes:
+  - `GOOGLE_CLIENT_ID`
+  - `INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL=http://n8n:5678/webhook-test/turno-confirmado`
+  - `AGENDIFY_CHATBOT_GEMINI_ENABLED=true`
+  - `AGENDIFY_CHATBOT_GEMINI_BASE_URL=https://generativelanguage.googleapis.com`
+  - `AGENDIFY_CHATBOT_GEMINI_MODEL=gemini-2.0-flash`
+  - `GEMINI_API_KEY`
+  - `API_KEY_GEMINI`
+- Depende de:
+  - `postgres` saludable
+  - `n8n` iniciado
 
-Configuraciones relevantes:
-
-- base de datos en `postgres:5432`
-- webhook de n8n en `http://n8n:5678/webhook-test/turno-confirmado`
-- Gemini en `https://generativelanguage.googleapis.com`
-- modelo configurado: `gemini-2.0-flash`
-- API key tomada desde `GEMINI_API_KEY`
-
-### `frontend` - Cliente Vite
+### `frontend`
 
 - Imagen: `node:20`
+- Puerto: `5173`
 - Monta `./proyecto-frontend-PlapStudio` en `/app`
 - Ejecuta `npm install` y luego `npm run dev -- --host 0.0.0.0`
-- Expone la app en `localhost:5173`
-- Depende del backend
 - Usa el volumen `frontend_node_modules`
+- Variable relevante:
+  - `VITE_GOOGLE_CLIENT_ID`
 
-### `postgres` - Base de datos
+### `postgres`
 
 - Imagen: `postgres:15`
+- Puerto: `5432`
 - Base: `db_agendify`
 - Usuario: `agendify`
 - Password: `agendify`
-- Expone Postgres en `localhost:5432`
-- Usa el volumen `postgres_data`
-- Tiene healthcheck con `pg_isready`
+- Volumen: `postgres_data`
+- Healthcheck con `pg_isready`
 
-### `n8n` - Automatizaciones
+### `n8n`
 
 - Imagen: `n8nio/n8n:latest`
-- Expone la UI en `localhost:5678`
-- Usa el volumen `n8n_data`
-- Se mantiene disponible para flujos y automatizaciones externas al chatbot
+- Puerto: `5678`
+- Volumen: `n8n_data`
+- Queda disponible para automatizaciones y webhooks del proyecto
 
-## Relacion con el chatbot
-
-El chatbot depende del stack Docker para frontend, backend y base de datos, y usa Gemini como proveedor de IA.
-
-Flujo:
+## Flujo del chatbot en Docker
 
 1. El usuario interactua con el widget del frontend.
-2. El frontend llama al backend en `POST /chatbot/messages`.
-3. El backend arma el prompt del sistema con el contexto de Agendify y el rol del usuario.
-4. El backend consulta Gemini.
-5. Si Gemini responde, el campo `source` sera `gemini`.
-6. Si Gemini no esta disponible o falta `GEMINI_API_KEY`, el backend usa fallback estatico y `source` sera `static-help-fallback`.
-
-## Volumenes
-
-- `gradle_cache`
-- `frontend_node_modules`
-- `postgres_data`
-- `n8n_data`
+2. El frontend llama a `POST /chatbot/messages`.
+3. El backend arma el contexto de Agendify segun el rol y la consulta.
+4. El backend intenta responder con Gemini.
+5. Si Gemini no esta disponible, responde con fallback estatico.
 
 ## Puertos resumidos
 
@@ -119,7 +105,7 @@ Flujo:
 | n8n        | http://localhost:5678                       |
 | Postgres   | localhost:5432                              |
 
-## Uso util
+## Comandos utiles
 
 Levantar todo:
 
@@ -163,110 +149,95 @@ Ver logs de n8n:
 docker compose logs -f n8n
 ```
 
-## Archivo `.env`
-
-El backend incluye un archivo de ejemplo:
-
-- `proyecto-backend-PlapStudio/.env.example`
-
-Contenido:
-
-```env
-GEMINI_API_KEY=
-```
-
-Si se prefiere manejar la API key por archivo local en vez de setearla en la terminal, se puede copiar esa plantilla a `.env` y completar el valor.
-
-## Archivo `docker-compose.yml`
+## Compose actual documentado
 
 ```yaml
 services:
   backend:
-    image: eclipse-temurin:21-jdk
+    image: gradle:8.8-jdk21
     container_name: agendify-backend
     working_dir: /app
-    env_file:
-      - ./proyecto-backend-PlapStudio/.env
+    ports:
+      - "9000:9000"
     volumes:
       - ./proyecto-backend-PlapStudio:/app
-      - gradle_cache:/root/.gradle
-    ports:
-      - "9000:8080"
+      - gradle_cache:/home/gradle/.gradle
     command: >
-      bash -c "
-        chmod +x ./gradlew &&
-        ./gradlew bootRun --args='--server.port=8080' --no-daemon
-      "
+      gradle bootRun --args='--spring.profiles.active=docker'
     environment:
-      SPRING_PROFILES_ACTIVE: docker
-      TZ: America/Asuncion
-      JAVA_TOOL_OPTIONS: "-Duser.timezone=America/Asuncion"
+      - TZ=America/Argentina/Buenos_Aires
+      - SPRING_PROFILES_ACTIVE=docker
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL=http://n8n:5678/webhook-test/turno-confirmado
+      - AGENDIFY_CHATBOT_GEMINI_ENABLED=true
+      - AGENDIFY_CHATBOT_GEMINI_BASE_URL=https://generativelanguage.googleapis.com
+      - AGENDIFY_CHATBOT_GEMINI_MODEL=gemini-2.0-flash
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - API_KEY_GEMINI=${API_KEY_GEMINI:-}
     depends_on:
-      - postgres
-    networks:
-      - app_net
+      postgres:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+    restart: unless-stopped
 
   frontend:
     image: node:20
     container_name: agendify-frontend
     working_dir: /app
-    env_file:
-      - ./proyecto-frontend-PlapStudio/.env
+    ports:
+      - "5173:5173"
     volumes:
       - ./proyecto-frontend-PlapStudio:/app
       - frontend_node_modules:/app/node_modules
-    ports:
-      - "5173:5173"
     command: >
-      bash -c "
+      sh -c "
         npm install &&
         npm run dev -- --host 0.0.0.0
       "
     environment:
-      CHOKIDAR_USEPOLLING: "true"
+      - TZ=America/Argentina/Buenos_Aires
+      - VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID:-}
     depends_on:
       - backend
-    networks:
-      - app_net
+    restart: unless-stopped
 
   postgres:
-    image: postgres:16
+    image: postgres:15
     container_name: agendify-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: db_agendify
-      POSTGRES_USER: agendify
-      POSTGRES_PASSWORD: agendify
     ports:
       - "5432:5432"
+    environment:
+      - POSTGRES_DB=db_agendify
+      - POSTGRES_USER=agendify
+      - POSTGRES_PASSWORD=agendify
+      - TZ=America/Argentina/Buenos_Aires
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agendify -d db_agendify"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    networks:
-      - app_net
-
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: agendify-pgadmin
     restart: unless-stopped
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@gmail.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: agendify-n8n
     ports:
-      - "5050:80"
-    depends_on:
-      - postgres
+      - "5678:5678"
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - TZ=America/Argentina/Buenos_Aires
     volumes:
-      - pgadmin_data:/var/lib/pgadmin
-    networks:
-      - app_net
+      - n8n_data:/home/node/.n8n
+    restart: unless-stopped
 
 volumes:
   gradle_cache:
   frontend_node_modules:
   postgres_data:
-  pgadmin_data:
-
-networks:
-  app_net:
-    driver: bridge
+  n8n_data:
 ```

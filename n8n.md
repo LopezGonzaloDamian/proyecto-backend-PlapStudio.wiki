@@ -84,6 +84,10 @@ Cuando un usuario reserva un turno:
   * responde al frontend independientemente del resultado del workflow
 
 ---
+### Ejemplo de Workflow
+<img width="883" height="205" alt="image" src="https://github.com/user-attachments/assets/80a9ea37-62a6-445a-ad0b-b6f3d019a4e0" />
+
+---
 
 ### Nota
 

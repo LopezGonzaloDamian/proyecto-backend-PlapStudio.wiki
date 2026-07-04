@@ -154,36 +154,31 @@ docker compose logs -f n8n
 ```yaml
 services:
   backend:
-    image: gradle:8.8-jdk21
-    container_name: agendify-backend
+    image: eclipse-temurin:21.0.6_7-jdk
+    container_name: plapstudio-backend
     working_dir: /app
     ports:
       - "9000:9000"
     volumes:
       - ./proyecto-backend-PlapStudio:/app
-      - gradle_cache:/home/gradle/.gradle
+      - gradle_cache:/root/.gradle
     command: >
-      gradle bootRun --args='--spring.profiles.active=docker'
+      bash -c "
+        chmod +x ./gradlew &&
+        ./gradlew bootRun --args='--spring.profiles.active=docker'
+      "
     environment:
-      - TZ=America/Argentina/Buenos_Aires
-      - SPRING_PROFILES_ACTIVE=docker
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
-      - INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL=http://n8n:5678/webhook-test/turno-confirmado
-      - AGENDIFY_CHATBOT_GEMINI_ENABLED=true
-      - AGENDIFY_CHATBOT_GEMINI_BASE_URL=https://generativelanguage.googleapis.com
-      - AGENDIFY_CHATBOT_GEMINI_MODEL=gemini-2.0-flash
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - API_KEY_GEMINI=${API_KEY_GEMINI:-}
+      TZ: America/Argentina/Buenos_Aires
+      SPRING_PROFILES_ACTIVE: docker
+      INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL: http://n8n:5678/webhook/turno-confirmado
     depends_on:
-      postgres:
-        condition: service_healthy
-      n8n:
-        condition: service_started
+      - postgres
+      - n8n
     restart: unless-stopped
 
   frontend:
     image: node:20
-    container_name: agendify-frontend
+    container_name: plapstudio-frontend
     working_dir: /app
     ports:
       - "5173:5173"
@@ -196,15 +191,14 @@ services:
         npm run dev -- --host 0.0.0.0
       "
     environment:
-      - TZ=America/Argentina/Buenos_Aires
-      - VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID:-}
+      TZ: America/Argentina/Buenos_Aires
     depends_on:
       - backend
     restart: unless-stopped
 
   postgres:
     image: postgres:15
-    container_name: agendify-postgres
+    container_name: plapstudio-postgres
     ports:
       - "5432:5432"
     environment:
@@ -212,18 +206,13 @@ services:
       - POSTGRES_USER=agendify
       - POSTGRES_PASSWORD=agendify
       - TZ=America/Argentina/Buenos_Aires
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agendify -d db_agendify"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
   n8n:
     image: n8nio/n8n:latest
-    container_name: agendify-n8n
+    container_name: n8n
     ports:
       - "5678:5678"
     environment:
@@ -232,12 +221,21 @@ services:
       - N8N_PROTOCOL=http
       - TZ=America/Argentina/Buenos_Aires
     volumes:
-      - n8n_data:/home/node/.n8n
+      - ./n8n/n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: plapstudio-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      - TZ=America/Argentina/Buenos_Aires
     restart: unless-stopped
 
 volumes:
   gradle_cache:
   frontend_node_modules:
   postgres_data:
-  n8n_data:
 ```
